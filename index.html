@@ -9,20 +9,39 @@
 <script src="viewer.js" defer></script>
 </head>
 <body>
-<h1>OATS run viewer</h1>
+<header>
+  <a id="back" href="./" hidden>&lsaquo; Runs</a>
+  <h1>OATS run viewer</h1>
+</header>
+
+<div class="page">
 <p id="status"></p>
-<table id="runs">
-  <thead>
-    <tr>
-      <th>Timestamp</th>
-      <th>Image</th>
-      <th>ODM revision</th>
-      <th>Group</th>
-      <th>Total</th>
-      <th>Failed</th>
-    </tr>
-  </thead>
-  <tbody></tbody>
-</table>
+
+<details id="run-list" open>
+  <summary>Runs</summary>
+  <p>Pick a baseline run (A) and a candidate run (B), then press Compare.
+    Total and failed count datasets.</p>
+  <div class="scroll">
+    <table id="runs">
+      <thead>
+        <tr>
+          <th>A</th>
+          <th>B</th>
+          <th>Timestamp</th>
+          <th>Image</th>
+          <th>ODM revision</th>
+          <th>Group</th>
+          <th>Total</th>
+          <th>Failed</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <button id="compare" type="button">Compare</button>
+</details>
+
+<main id="comparison"></main>
+</div>
 </body>
 </html>
