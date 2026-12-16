@@ -17,29 +17,37 @@
 <div class="page">
 <p id="status"></p>
 
-<details id="run-list" open>
-  <summary>Runs</summary>
-  <p>Pick a baseline run (A) and a candidate run (B), then press Compare.
-    Total and failed count datasets.</p>
+<section id="run-list">
+  <div class="list-head">
+    <h2>Runs</h2>
+    <span id="run-count" class="missing"></span>
+  </div>
+  <div class="picker">
+    <div class="picker-row">
+      <div class="slot" id="slot-a"></div>
+      <button type="button" id="swap" aria-label="Swap A and B" title="Swap A and B">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h14l-3-3M17 13H3l3 3"/></svg>
+      </button>
+      <div class="slot" id="slot-b"></div>
+      <button type="button" id="compare">Compare</button>
+    </div>
+  </div>
   <div class="scroll">
     <table id="runs">
       <thead>
         <tr>
-          <th>A</th>
-          <th>B</th>
           <th>Timestamp</th>
           <th>Image</th>
           <th>ODM revision</th>
           <th>Group</th>
-          <th>Total</th>
-          <th>Failed</th>
+          <th class="number">Datasets</th>
+          <th class="number">Failed</th>
         </tr>
       </thead>
       <tbody></tbody>
     </table>
   </div>
-  <button id="compare" type="button">Compare</button>
-</details>
+</section>
 
 <main id="comparison"></main>
 </div>

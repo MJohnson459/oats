@@ -13,10 +13,15 @@ const PREVIEWS = [
 
 const params = new URLSearchParams(location.search);
 
+// The runs picked in the run list.
+const picked = { a: params.get('a'), b: params.get('b') };
+let allRuns = [];
+
 main();
 
 async function main() {
   document.getElementById('compare').addEventListener('click', compareSelected);
+  document.getElementById('swap').addEventListener('click', swapPicked);
 
   let index;
   try {
@@ -26,12 +31,11 @@ async function main() {
     return;
   }
 
-  const a = params.get('a');
-  const b = params.get('b');
-  showRunList(index.runs, a, b);
+  allRuns = index.runs;
+  showRunList();
 
-  if (a && b) {
-    await showComparison(a, b);
+  if (picked.a && picked.b) {
+    await showComparison(picked.a, picked.b);
   }
 }
 
@@ -71,50 +75,93 @@ function showStatus(message) {
 
 // --- Run list ---------------------------------------------------------------
 
-function showRunList(runs, a, b) {
+function showRunList() {
+  document.getElementById('run-count').textContent = allRuns.length +
+    ' runs. Click two runs: the first becomes baseline A, the second candidate B.';
   const tbody = document.querySelector('#runs tbody');
-  for (const run of runs) {
+  for (const run of allRuns) {
+    const pick = document.createElement('button');
+    pick.type = 'button';
+    pick.textContent = formatTime(run.timestamp);
+    const first = document.createElement('td');
+    first.append(pick);
+
+    const failed = textElement('td', run.failed, 'number');
+    failed.classList.add(run.failed > 0 ? 'fail' : 'missing');
     const row = document.createElement('tr');
+    row.dataset.key = run.key;
     row.append(
-      radioCell('a', run.key, run.key === a),
-      radioCell('b', run.key, run.key === b),
-      textElement('td', formatTime(run.timestamp)),
-      textElement('td', run.image),
-      textElement('td', shortRevision(run.odm_git_revision)),
+      first,
+      textElement('td', run.image, 'mono'),
+      textElement('td', shortRevision(run.odm_git_revision), 'mono'),
       textElement('td', run.group),
-      textElement('td', run.datasets_total),
-      textElement('td', run.failed),
+      textElement('td', run.datasets_total, 'number'),
+      failed,
     );
-    if (run.failed > 0) {
-      row.className = 'failed';
-    }
+    row.addEventListener('click', function () { pickRun(run.key); });
     tbody.append(row);
   }
+  updatePicker();
 }
 
-function radioCell(name, value, checked) {
-  const input = document.createElement('input');
-  input.type = 'radio';
-  input.name = name;
-  input.value = value;
-  input.checked = checked;
-  input.setAttribute('aria-label', 'Use as run ' + name.toUpperCase());
-  const td = document.createElement('td');
-  td.append(input);
-  return td;
+// Clicking a picked run clears it. Any other run fills A if it is empty,
+// otherwise B.
+function pickRun(key) {
+  if (key === picked.a) {
+    picked.a = null;
+  } else if (key === picked.b) {
+    picked.b = null;
+  } else if (!picked.a) {
+    picked.a = key;
+  } else {
+    picked.b = key;
+  }
+  updatePicker();
+}
+
+function swapPicked() {
+  [picked.a, picked.b] = [picked.b, picked.a];
+  updatePicker();
+}
+
+function updatePicker() {
+  const runA = allRuns.find(function (run) { return run.key === picked.a; });
+  const runB = allRuns.find(function (run) { return run.key === picked.b; });
+
+  for (const row of document.querySelectorAll('#runs tbody tr')) {
+    row.classList.toggle('picked-a', row.dataset.key === picked.a);
+    row.classList.toggle('picked-b', row.dataset.key === picked.b);
+  }
+  fillSlot('a', runA);
+  fillSlot('b', runB);
+  document.getElementById('compare').disabled = !runA || !runB;
+}
+
+function fillSlot(side, run) {
+  const slot = document.getElementById('slot-' + side);
+
+  const text = document.createElement('div');
+  if (run) {
+    const result = run.failed > 0
+      ? textElement('span', run.failed + ' of ' + run.datasets_total + ' failed', 'fail')
+      : textElement('span', 'All ' + run.datasets_total + ' passed', 'pass');
+    text.append(
+      textElement('span', run.image, 'image mono'),
+      textElement('span', formatTime(run.timestamp) + ' · odm ' + shortRevision(run.odm_git_revision) +
+        ' · ' + run.group + ' · ' + run.datasets_total + ' datasets', 'missing'),
+      result,
+    );
+  } else {
+    text.append(textElement('span', 'Not picked', 'image missing'));
+  }
+  slot.replaceChildren(textElement('span', side.toUpperCase(), 'badge side-' + side), text);
 }
 
 // Puts the picked keys in the address and reloads, so the comparison can be
 // bookmarked and survives a reload.
 function compareSelected() {
-  const a = document.querySelector('input[name=a]:checked');
-  const b = document.querySelector('input[name=b]:checked');
-  if (!a || !b) {
-    showStatus('Pick one run in column A and one in column B.');
-    return;
-  }
-  params.set('a', a.value);
-  params.set('b', b.value);
+  params.set('a', picked.a);
+  params.set('b', picked.b);
   location.search = params.toString();
 }
 
