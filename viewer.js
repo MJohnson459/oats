@@ -190,6 +190,13 @@ async function showComparison(keyA, keyB) {
   for (const dataset of datasetNames(runA, runB)) {
     main.append(datasetSection(dataset, runA, runB));
   }
+
+  // The sections did not exist when the page loaded, so the browser could not
+  // scroll to the test named in the address.
+  const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (target) {
+    target.scrollIntoView();
+  }
 }
 
 function runCards(runA, runB) {
@@ -265,6 +272,44 @@ function testNames(dataset, runA, runB) {
   return names;
 }
 
+const LINK_ICON = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" ' +
+  'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
+  '<path d="M7 9a2.5 2.5 0 0 0 3.5 0l2.5-2.5a2.5 2.5 0 0 0-3.5-3.5L8.5 4"/>' +
+  '<path d="M9 7a2.5 2.5 0 0 0-3.5 0L3 9.5a2.5 2.5 0 0 0 3.5 3.5l1-1"/></svg>';
+const CHECK_ICON = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" ' +
+  'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
+  '<path d="m3 8.5 3 3 7-7"/></svg>';
+
+// Copies the address of this comparison with the test's id as its fragment.
+function copyLinkButton(id) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'copy-link';
+  button.title = 'Copy a link to this test';
+  button.innerHTML = LINK_ICON + 'Copy link';
+  button.addEventListener('click', async function () {
+    const url = location.origin + location.pathname + location.search + '#' + id;
+    history.replaceState(null, '', url);
+    try {
+      await navigator.clipboard.writeText(url);
+      button.innerHTML = CHECK_ICON + 'Link copied';
+      button.classList.add('copied');
+    } catch (err) {
+      button.innerHTML = LINK_ICON + 'Copy the address bar';
+    }
+    setTimeout(function () {
+      button.innerHTML = LINK_ICON + 'Copy link';
+      button.classList.remove('copied');
+    }, 2000);
+  });
+  return button;
+}
+
+// "brighton" and "Default options" become "brighton-default-options".
+function testId(dataset, name) {
+  return (dataset + ' ' + name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
 function findTest(run, dataset, name) {
   return run.manifest.tests.find(function (test) {
     return test.dataset === dataset && test.test === name;
@@ -287,6 +332,7 @@ function testSection(dataset, name, runA, runB) {
 
   const section = document.createElement('section');
   section.className = 'test';
+  section.id = testId(dataset, name);
 
   const head = document.createElement('div');
   head.className = 'test-head';
@@ -297,13 +343,16 @@ function testSection(dataset, name, runA, runB) {
   if (testA && testB && !testA.passed && testB.passed) {
     head.append(textElement('span', 'fail → pass', 'mark now-passing'));
   }
+  const actions = document.createElement('div');
+  actions.className = 'test-actions';
+  actions.append(copyLinkButton(section.id));
   if (testB && (!runB.files || runB.files.has(testB.output_dir + 'task_output.txt'))) {
     const log = document.createElement('a');
-    log.className = 'log';
     log.href = storePath(runB.key + '/' + testB.output_dir + 'task_output.txt');
     log.textContent = 'Full log';
-    head.append(log);
+    actions.append(log);
   }
+  head.append(actions);
   section.append(head, resultTable(testA, testB));
   section.append(...outputs(runA, testA, runB, testB));
   section.append(...previews(runA, testA, runB, testB));
